@@ -71,3 +71,8 @@
 .local/bin/yazi-file-picker
 .local/share/applications/net.lutris.Lutris.desktop
 {{- end }}
+
+{{- if not (and (eq .chezmoi.os "linux") (eq .chezmoi.arch "amd64") (eq .chezmoi.osRelease.id "arch") (eq .machine.profile "personal") (eq .machine.wm "i3")) }}
+.config/systemd/user/xembedsniproxy.service
+.config/systemd/user/graphical-session.target.wants/xembedsniproxy.service
+{{- end }}

@@ -52,6 +52,11 @@ official = [
   "dunst",
   "i3-wm",
   "i3lock",
+  # Runtime libraries for the standalone KDE XEmbed-to-SNI tray bridge.
+  "kcoreaddons",
+  "kcrash",
+  "kdbusaddons",
+  "kwindowsystem",
   "libnotify",
   "libpulse",
   "playerctl",

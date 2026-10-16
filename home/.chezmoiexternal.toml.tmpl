@@ -1,0 +1,10 @@
+{{- if and (eq .chezmoi.os "linux") (eq .chezmoi.arch "amd64") (eq .chezmoi.osRelease.id "arch") (eq .machine.profile "personal") (eq .machine.wm "i3") }}
+# Eww speaks SNI; Wine tray icons need KDE's XEmbed bridge.
+# Extract only the bridge from the signed Arch package, without installing Plasma.
+[".local/bin/xembedsniproxy"]
+type = "archive-file"
+url = "https://archive.archlinux.org/packages/p/plasma-workspace/plasma-workspace-6.8.0-1-x86_64.pkg.tar.zst"
+path = "usr/bin/xembedsniproxy"
+executable = true
+checksum.sha256 = "5538e2f246b89fc740d799cfcb5fcaab75b5cff49ad4093ae6ba878e58906ca2"
+{{- end }}
