@@ -32,6 +32,16 @@ managed:
       target: ~/.config
       mode: directory
       policy: "Migrate by subsystem; exclude generated, private, and host-state files."
+  vicinae:
+    - source: home/dot_config/vicinae/settings.json
+      target: ~/.config/vicinae/settings.json
+      mode: file
+      condition: '.chezmoi.os == "linux" && .machine.profile == "personal"'
+    - source: home/dot_local/share/vicinae/themes/amp.toml
+      target: ~/.local/share/vicinae/themes/amp.toml
+      mode: file
+      condition: '.chezmoi.os == "linux" && .machine.profile == "personal"'
+      policy: "Manage the theme only, never extension bundles, databases, history, caches, or credentials."
   macos_config:
     - source: macos
       target: ~

@@ -38,6 +38,12 @@
 {{- end }}
 {{- end }}
 
+{{- if not (and (eq .chezmoi.os "linux") (eq .machine.profile "personal")) }}
+# Vicinae configuration and its Amp theme belong to personal Linux machines.
+.config/vicinae
+.local/share/vicinae
+{{- end }}
+
 {{- if and (eq .chezmoi.os "linux") (eq .machine.wm "i3") }}
 # Eww replaces the old bars on both personal and work i3 desktops.
 .config/polybar

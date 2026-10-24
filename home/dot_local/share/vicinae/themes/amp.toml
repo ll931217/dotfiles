@@ -1,0 +1,82 @@
+# Amp: adapted from ~/.config/alacritty/amp.toml (tmux-amp-theme dark).
+# Near-black surfaces, warm cream text, burnt-orange accents, amber selection.
+
+[meta]
+version = 1
+name = "Amp"
+description = "Amp dark: warm cream on near-black, burnt orange and amber accents."
+variant = "dark"
+inherits = "vicinae-dark"
+
+[colors.core]
+background = "#0F0F0F"
+foreground = "#F2ECDD"
+secondary_background = "#161616"
+border = "#3A2614"
+accent = "#E7894C"
+accent_foreground = "#0F0F0F"
+
+[colors.main_window]
+border = "colors.core.border"
+footer = { background = "colors.core.secondary_background" }
+
+[colors.settings_window]
+border = "colors.core.border"
+
+[colors.accents]
+blue = "#6A9FCC"
+green = "#7C9B96"
+magenta = "#E7894C"
+orange = "#E7894C"
+red = "#D9634F"
+yellow = "#E3A25A"
+cyan = "#8FC4C4"
+purple = "#E7894C"
+
+[colors.shortcut]
+border = "colors.core.border"
+
+[colors.text]
+default = "colors.core.foreground"
+muted = "#B7AE9E"
+placeholder = "#7A7367"
+danger = "colors.accents.red"
+success = "colors.accents.green"
+selection = { background = "#3A2614", foreground = "#F2ECDD" }
+
+[colors.text.links]
+default = "colors.accents.yellow"
+visited = "colors.accents.blue"
+
+[colors.input]
+border = "colors.core.border"
+border_focus = "colors.core.accent"
+border_error = "colors.accents.red"
+
+[colors.button.primary]
+background = "colors.core.accent"
+foreground = "colors.core.accent_foreground"
+hover = { background = "#E3A25A" }
+focus = { outline = "colors.core.accent" }
+
+[colors.list.item.hover]
+foreground = "colors.core.foreground"
+secondary_foreground = "colors.text.muted"
+
+[colors.list.item.selection]
+background = "#3A2614"
+foreground = "colors.core.foreground"
+secondary_background = "#3A2614"
+secondary_foreground = "colors.core.foreground"
+
+[colors.grid.item]
+background = "colors.core.secondary_background"
+hover = { outline = "colors.accents.yellow" }
+selection = { outline = "colors.core.accent" }
+
+[colors.scrollbars]
+background = "#3A2614"
+
+[colors.loading]
+bar = "colors.core.accent"
+spinner = "colors.core.accent"
