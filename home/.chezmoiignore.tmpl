@@ -8,6 +8,24 @@
 .local/share/fonts
 .wallpapers
 
+# Never export Omarchy runtime data, local approvals, or retired host state.
+.local/state/omarchy-inspired
+.local/share/omarchy-inspired
+# The old name is a local compatibility alias, never a second managed profile.
+.config/hypr-omarchy
+.config/hypr/.git
+.config/hypr/__pycache__
+.config/hypr/.ruff_cache
+.config/hypr/.ui-design
+.config/hypr/*.backup.*
+
+{{- if not (and (eq .chezmoi.os "linux") (eq .chezmoi.arch "amd64") (eq (get .chezmoi.osRelease "id") "arch") (eq .machine.profile "personal") (eq .chezmoi.homeDir "/home/ll931217")) }}
+# Existing-host alternate session, independent of the i3/Hyprland default.
+# The reviewed scripts contain absolute paths; do not deploy to another HOME.
+.config/hypr
+.local/bin/omarchy-inspired-session
+{{- end }}
+
 {{- if ne .chezmoi.os "darwin" }}
 # macOS-only source paths are excluded on Linux.
 .aerospace.toml
@@ -33,9 +51,6 @@
 .config/i3
 {{- end }}
 
-{{- if ne .machine.wm "hyprland" }}
-.config/hypr
-{{- end }}
 {{- end }}
 
 {{- if not (and (eq .chezmoi.os "linux") (eq .machine.profile "personal")) }}
