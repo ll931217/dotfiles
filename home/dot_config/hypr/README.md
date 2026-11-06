@@ -47,6 +47,12 @@ the current compositor uses that old path. The session launcher uses
 
 ## Check changes
 
+Login startup retries the read-only desktop preflight within a 15-second window
+before acquiring its lock, importing the activation environment or launching any
+helpers. `startup.py --check` remains immediate and read-only. A refusal logs the
+startup stage, exception type and failing code location without exception payloads.
+The startup log is in the user journal under `hypr-omarchy-startup`.
+
 ```sh
 chezmoi --refresh-externals=never --skip-secrets diff --recursive --include=files,symlinks ~/.config/hypr
 chezmoi --refresh-externals=never --skip-secrets verify ~/.config/hypr

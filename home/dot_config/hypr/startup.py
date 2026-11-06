@@ -15,6 +15,7 @@ import signal
 import stat
 import subprocess
 import sys
+import time
 from collections.abc import Callable
 from contextlib import contextmanager
 from pathlib import Path
@@ -74,6 +75,26 @@ def run(argv, env):
     return subprocess.run(
         argv, env=env, capture_output=True, text=True, timeout=10, check=False
     )
+
+
+def desktop_ready(env, session):
+    """Allow login initialization to settle before acquiring locks or launching."""
+    deadline = time.monotonic() + 15
+    waiting = False
+    while True:
+        try:
+            return session.desktop(env)
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
+            if time.monotonic() >= deadline:
+                raise
+            if not waiting:
+                print(
+                    "Startup waiting for Hyprland desktop preflight; retrying for up to 15 seconds.",
+                    file=sys.stderr,
+                    flush=True,
+                )
+                waiting = True
+            time.sleep(0.2)
 
 
 def helper_state(name, display_key, env, session, runner=run):
@@ -250,20 +271,35 @@ def main(argv=None):
         help="Read-only profile and helper plan; no environment writes or launches",
     )
     args = parser.parse_args(argv)
+    stage = "loading session verifier"
     try:
         env = dict(os.environ)
         session = load_session()
-        current = session.desktop(env)
+        stage = "desktop preflight"
+        current = session.desktop(env) if args.check else desktop_ready(env, session)
         if args.check:
+            stage = "helper preflight"
             for name, _, display in HELPERS:
                 print(f"{name}: {helper_state(name, display, env, session)}")
             print("Startup profile verified; check only, no changes made.")
             return 0
+        stage = "startup lock and helper launch"
         with startup_lock(current, session):
             return start(env, session, current)
-    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
+        # Code location is actionable without exposing environment or command output.
+        trace = error.__traceback__
+        while trace is not None and trace.tb_next is not None:
+            trace = trace.tb_next
+        location = "unknown location"
+        if trace is not None:
+            code = trace.tb_frame.f_code
+            location = (
+                f"{Path(code.co_filename).name}:{trace.tb_lineno} ({code.co_name})"
+            )
         print(
-            "Startup refused: profile, environment, helper or ownership check failed. Check the session log; existing services were not restarted.",
+            f"Startup refused during {stage}: {type(error).__name__} at {location}. "
+            "Check the session log; existing services were not restarted.",
             file=sys.stderr,
         )
         return 2
