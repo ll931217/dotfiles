@@ -49,8 +49,6 @@ if ! flock -n 9; then
   exit 0
 fi
 
-source "$HOME/.config/i3/scripts/common.sh"
-
 exists() {
   i3-msg -t get_tree |
     jq -e --arg inst "$INSTANCE" \
@@ -119,6 +117,6 @@ for i in out:
     subprocess.run(['i3-msg', f'[instance=\"{i}\"] move scratchpad'])
 "
 
-i3-msg "[instance=\"$INSTANCE\"] scratchpad show"
-sleep 0.05
-i3-msg "[instance=\"$INSTANCE\"] move position $px $py"
+# One i3-msg means one render, so the window never flashes at its old spot.
+# Non-absolute center uses the focused output, not the span of all monitors.
+i3-msg "[instance=\"$INSTANCE\"] scratchpad show, move position center"
