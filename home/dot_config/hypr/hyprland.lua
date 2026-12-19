@@ -19,12 +19,16 @@ hl.monitor({ output = "DP-1", mode = "2560x1440@59.95", position = "1080x0", sca
 hl.on("hyprland.start", function()
 	if os.getenv("OMARCHY_INSPIRED_TEST") ~= "1" then
 		-- Export the explicit graphical/input-method environment before helpers.
-		hl.exec_cmd("/usr/bin/systemd-cat -t hypr-omarchy-startup /usr/bin/python -I -B /home/ll931217/.config/hypr/startup.py")
+		hl.exec_cmd(
+			"/usr/bin/systemd-cat -t hypr-omarchy-startup /usr/bin/python -I -B /home/ll931217/.config/hypr/startup.py"
+		)
 	end
 end)
 
 -- Keep Tokyo Night colors and personal focus/lock behavior over upstream defaults.
 hl.config({
+	-- Keep fullscreen video from automatically switching the display into HDR.
+	render = { cm_auto_hdr = 0 },
 	general = {
 		col = {
 			active_border = "rgba(7aa2f7ff)",

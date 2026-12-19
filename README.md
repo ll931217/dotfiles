@@ -268,8 +268,11 @@ Browser upload/open dialogs use Yazi in a floating `st` window, or xterm
 when st is unavailable. Press Enter to accept a file; use Space to select
 several files, then Enter. Press `q` to cancel a file request. For folder
 requests, enter the folder and press `q` to accept it; `Shift+Q` cancels.
-Save As dialogs use Zenity with overwrite confirmation. This does not
-change the default application for opening folders.
+Save As opens Yazi to choose the destination folder. Press `q` in that
+folder, then edit the suggested filename and press Enter in the same
+terminal. Existing files require confirmation. `Shift+Q` in Yazi or
+`Ctrl+U` then `Ctrl+D` at the filename prompt cancels. This does not change the
+default application for opening folders.
 
 Routing lives in `~/.config/xdg-desktop-portal/i3-portals.conf`; other
 portal interfaces continue to use GTK. The picker configuration and wrapper

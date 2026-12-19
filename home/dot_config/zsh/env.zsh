@@ -51,9 +51,10 @@ export BEADS_DOLT_SERVER_SOCKET="${XDG_RUNTIME_DIR:-${TMPDIR:-/run/user/$(id -u)
 export PORTLESS_HTTPS=1
 
 # Go environment setup
-export GOROOT=$HOME/go
-export GOPATH=$HOME/gowork
-export PATH=$GOPATH/bin:$GOROOT/bin:$PATH
+# Let the installed Go toolchain discover its root and default settings.
+unset GOROOT
+export GOPATH="$HOME/gowork"
+export PATH="$GOPATH/bin:$PATH"
 
 # export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$HOME/.local/bin/programs/curl/lib/
 export PAGER=less # more, less

@@ -2,6 +2,59 @@
 # xdg-desktop-portal-termfilechooser: multiple directory save path output debug
 set -euo pipefail
 
+if [[ ${1:-} == --save-in-terminal ]]; then
+    (( $# == 3 )) || exit 2
+    path=$2
+    out=$3
+    umask 077
+    if [[ -L $out || ( -e $out && ! -f $out ) ]]; then
+        printf 'Refusing unsafe picker output file.\n' >&2
+        exit 1
+    fi
+    : > "$out"
+    work=$(mktemp -d)
+    trap 'rm -rf -- "$work"' EXIT
+    if [[ -d $path ]]; then
+        start=$path
+        filename=untitled
+    else
+        start=$(dirname -- "$path")
+        filename=$(basename -- "$path")
+    fi
+    [[ -d $start ]] || start=$HOME
+    printf 'Choose the destination folder in Yazi. Press q to accept; Shift+Q cancels.\n'
+    yazi --cwd-file="$work/cwd" -- "$start"
+    [[ -s $work/cwd ]] || exit 0
+    IFS= read -r destination < "$work/cwd" || [[ -n $destination ]]
+    [[ -d $destination ]] || exit 1
+    printf '\nDestination: %s\n' "$destination"
+    while true; do
+        if ! IFS= read -r -e -i "$filename" -p 'Save as (Ctrl+U, Ctrl+D cancels): ' filename; then
+            exit 0
+        fi
+        if [[ -z $filename || $filename == . || $filename == .. || $filename == */* ]]; then
+            printf 'Enter a filename without a slash.\n'
+            continue
+        fi
+        target=${destination%/}/$filename
+        if [[ -d $target ]]; then
+            printf 'That name is a folder. Choose another filename.\n'
+            continue
+        fi
+        if [[ -e $target || -L $target ]]; then
+            if ! IFS= read -r -p 'File exists. Replace it? [y/N] ' answer; then
+                exit 0
+            fi
+            case $answer in
+                y|Y|yes|YES) ;;
+                *) continue ;;
+            esac
+        fi
+        printf '%s\n' "$target" > "$out"
+        exit 0
+    done
+fi
+
 if (( $# != 6 )); then
     printf 'Usage: %s multiple directory save path output debug\n' "$0" >&2
     exit 2
@@ -33,22 +86,6 @@ trap finish EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-# Yazi cannot choose a nonexistent filename or confirm an overwrite.
-# Disable portal use in Zenity to avoid recursively invoking this backend.
-if [[ $save == 1 ]]; then
-    if GTK_USE_PORTAL=0 GDK_DEBUG=no-portals zenity --file-selection --save \
-        --confirm-overwrite --filename="$path" > "$work/result"; then
-        exit 0
-    else
-        status=$?
-        if [[ $status == 1 ]]; then
-            : > "$work/result"
-            exit 0
-        fi
-        exit "$status"
-    fi
-fi
-
 if command -v st >/dev/null 2>&1; then
     terminal=(st -c yazi-file-picker -t 'Choose a file' -e)
 elif command -v xterm >/dev/null 2>&1; then
@@ -56,6 +93,11 @@ elif command -v xterm >/dev/null 2>&1; then
 else
     printf 'Yazi file picker requires st or xterm.\n' >&2
     exit 1
+fi
+if [[ $save == 1 ]]; then
+    # The helper stays in the terminal after Yazi exits to collect a new filename.
+    "${terminal[@]}" bash "${BASH_SOURCE[0]}" --save-in-terminal "$path" "$work/result"
+    exit 0
 fi
 args=(--chooser-file="$work/selection")
 if [[ $directory == 1 ]]; then
