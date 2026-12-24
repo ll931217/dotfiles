@@ -20,6 +20,7 @@ Prefer **native Blood UI** (`pkg/ui`) for new Blood desktop apps and migrations 
 
 - Use `ui.app` for a standalone window. For a resident launcher with its own IPC loop, use `ui.Window`, `ui.Scene` and `ui.View`. Open a hidden activating floating panel. Poll without blocking, route input in order, invalidate changed content and present only when needed. Preserve window class, monitor placement, focus restoration and hotkey toggling.
 - Register bundled fonts with `Window.font`. Use explicit `ui.Style` colors and `.Sharp` corners. Give the native text field a single placeholder, fit long labels at grapheme boundaries, and keep secrets out of rendered text and accessibility labels. Upload decoded RGBA icons to the window and bound the texture cache. Keep clipboard, app discovery and icon decoding independent of rendering.
+- For text copy and paste, use the resident Blood window. Keep polling while hidden so X11 selection requests are served. On Wayland, verify focus and input serial requirements before relying on a background copy. Test transfers against a second client, including a new owner after dismissal. Keep history opt-in and independent of explicit transfers.
 - On Linux, follow the [native UI build notes](https://github.com/anomalyco/blood/tree/v0.0.22/pkg/ui) for the pinned version. Blood 0.0.22 needs wgpu-native v29, Vulkan and a compatible Clang. If external package compilation rejects the host’s inline assembly, use the matching official UI sources as workspace members. Pin and verify downloads. In x-cast use `make check lint test build` and `make integration`.
 - Check the executable and loaded libraries for GTK dependencies after migration. Exercise actual input and rendering on an isolated display first. Software Vulkan under Xvfb tests X11 behavior. Separately check the target window manager, GPU, input method and clipboard before replacing a running launcher.
 
@@ -38,6 +39,8 @@ For an overlay, reduce the brand to about 21 px, prioritize the current task and
 Use the product mark for its own identity. Keep third-party app icons in their original proportions and colors. Reserve a consistent logical size and load at the display scale.
 
 For launcher results, resolve the desktop entry’s `Icon` through the active icon theme or load its trusted absolute image path. Match windows to desktop entries by app ID, `StartupWMClass` or window class and instance. Avoid constructing paths from window titles or arbitrary metadata. Clear recycled images and use a recognizable fallback for the item type when lookup or decoding fails.
+
+Prefer `image.decode` and `image.resample` for raster art and `svg.render` for supported vectors. Bound input bytes and pixels, fit the longer side and center straight RGBA in a transparent square. Recolor only symbolic icons. Blood 0.0.22 can silently skip SVG stylesheets, clipping, masks, filters and radial gradients. Detect unsupported artwork before rendering and preserve a compatibility decoder until the installed theme passes visual checks.
 
 ## Motion
 
