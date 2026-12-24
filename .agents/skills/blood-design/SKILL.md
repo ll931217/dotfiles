@@ -14,9 +14,16 @@ Use [Blood’s homepage](https://blood-lang.org) and [red wordmark](https://gith
 - Use OpenMono Kinky for body copy and OpenMono Bold for actions, numbers and short headings. A desktop starting point is 38 px Anton, 24 px headings, 15 px body and 13–14 px controls. Retain mixed case for names and running text. Use JetBrains Mono or a system monospace as fallback and test non-Latin text.
 - [Upstream typefaces and licenses](https://github.com/anomalyco/blood/tree/625e8c74f8938a2f727e59770f5039bdccac9a8c/site/vendor/landing-base/public/fonts) include `anton`, `openmono-kinky-400` and `openmono-brand-700`. Preserve both OFLs when distributing. For GTK3 on Linux, register local TTFs privately with Fontconfig before Pango starts. Verify actual family names with fc-scan.
 
-## Lay out a working interface
+## Choose the renderer
 
-Keep the existing toolkit for styling work. For a new Blood desktop UI or a requested renderer change, check `blood guide ui` and test `ui.app` on the target platform before committing to a backend.
+Prefer **native Blood UI** (`pkg/ui`) for new Blood desktop apps and migrations to Blood rendering. Keep the existing toolkit when the user only requests a visual restyle. Check `blood guide ui` against the project’s pinned compiler.
+
+- Use `ui.app` for a standalone window. For a resident launcher with its own IPC loop, use `ui.Window`, `ui.Scene` and `ui.View`. Open a hidden activating floating panel. Poll without blocking, route input in order, invalidate changed content and present only when needed. Preserve window class, monitor placement, focus restoration and hotkey toggling.
+- Register bundled fonts with `Window.font`. Use explicit `ui.Style` colors and `.Sharp` corners. Give the native text field a single placeholder, fit long labels at grapheme boundaries, and keep secrets out of rendered text and accessibility labels. Upload decoded RGBA icons to the window and bound the texture cache. Keep clipboard, app discovery and icon decoding independent of rendering.
+- On Linux, follow the [native UI build notes](https://github.com/anomalyco/blood/tree/v0.0.22/pkg/ui) for the pinned version. Blood 0.0.22 needs wgpu-native v29, Vulkan and a compatible Clang. If external package compilation rejects the host’s inline assembly, use the matching official UI sources as workspace members. Pin and verify downloads. In x-cast use `make check lint test build` and `make integration`.
+- Check the executable and loaded libraries for GTK dependencies after migration. Exercise actual input and rendering on an isolated display first. Software Vulkan under Xvfb tests X11 behavior. Separately check the target window manager, GPU, input method and clipboard before replacing a running launcher.
+
+## Lay out a working interface
 
 Start from an 8 px grid with 16 px between related groups and 24–32 px outer margins. Use a continuous surface and thin charcoal rules. Let typography organize the page. Avoid nested cards, glowing edges, pills and decorative gradients.
 
