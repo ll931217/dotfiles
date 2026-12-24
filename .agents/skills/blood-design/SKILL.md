@@ -40,7 +40,7 @@ Use the product mark for its own identity. Keep third-party app icons in their o
 
 For launcher results, resolve the desktop entry’s `Icon` through the active icon theme or load its trusted absolute image path. Match windows to desktop entries by app ID, `StartupWMClass` or window class and instance. Avoid constructing paths from window titles or arbitrary metadata. Clear recycled images and use a recognizable fallback for the item type when lookup or decoding fails.
 
-Prefer `image.decode` and `image.resample` for raster art and `svg.render` for supported vectors. Bound input bytes and pixels, fit the longer side and center straight RGBA in a transparent square. Recolor only symbolic icons. Blood 0.0.22 can silently skip SVG stylesheets, clipping, masks, filters and radial gradients. Detect unsupported artwork before rendering and preserve a compatibility decoder until the installed theme passes visual checks.
+Prefer `image.decode` and `image.resample` for raster art and `svg.render` for supported vectors. Bound input bytes and pixels, fit the longer side and center straight RGBA in a transparent square. Recolor only symbolic icons. Stock Blood 0.0.22 can silently skip SVG stylesheets, clipping, masks, filters and radial gradients. Check the project’s renderer extensions before adding a decoder. In x-cast, keep icon decoding in Blood and extend the pinned SVG package through `extensions/svg/` and `patches/`. Reject unsupported artwork without fetching external resources. Compare installed icons at normal and double scale and check alpha, outlines and labels before removing a fallback.
 
 ## Motion
 
