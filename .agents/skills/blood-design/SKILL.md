@@ -9,21 +9,36 @@ Use [Blood’s homepage](https://blood-lang.org) and [red wordmark](https://gith
 
 ## Make the identity unmistakable
 
-- Set a near-black `#0a0a0a` canvas, white type and crimson `#dc1f3a` ink. Reserve red for the mark, the main action, progress and a few moving indicators. Use black lettering on bright red stamps. Check contrast at the actual text size and brighten small stamps as needed.
+- Set a near-black `#0a0a0a` canvas, white type and crimson `#dc1f3a` ink. Reserve crimson for the mark, large accents, progress and a few moving indicators. For small action stamps, start with near-black lettering on `#ff465a`. Check normal text against its actual background for at least 4.5:1 contrast in each state.
 - Pair a solid red silhouette with an uppercase Anton wordmark. Choose a simple cutout related to the product. Path of Bao uses a winding path through a droplet. Keep the silhouette legible at 16, 24 and 48 px. Use the same mark in the launcher, header, empty state and overlay. Match its visible height to the capital letters.
 - Use OpenMono Kinky for body copy and OpenMono Bold for actions, numbers and short headings. A desktop starting point is 38 px Anton, 24 px headings, 15 px body and 13–14 px controls. Retain mixed case for names and running text. Use JetBrains Mono or a system monospace as fallback and test non-Latin text.
 - [Upstream typefaces and licenses](https://github.com/anomalyco/blood/tree/625e8c74f8938a2f727e59770f5039bdccac9a8c/site/vendor/landing-base/public/fonts) include `anton`, `openmono-kinky-400` and `openmono-brand-700`. Preserve both OFLs when distributing. For GTK3 on Linux, register local TTFs privately with Fontconfig before Pango starts. Verify actual family names with fc-scan.
 
 ## Lay out a working interface
 
-Use the product’s existing toolkit. Start from an 8 px grid with 16 px between related groups and 24–32 px outer margins. Use a continuous surface, thin charcoal rules and square or 2 px corners. Let typography organize the page. Avoid nested cards, glowing edges, large pills and decorative gradients.
+Keep the existing toolkit for styling work. For a new Blood desktop UI or a requested renderer change, check `blood guide ui` and test `ui.app` on the target platform before committing to a backend.
 
-Give the most important action a solid red stamp. Use quiet outlined secondary actions, a sliding red underline for the active tab, a thin square progress track and a numbered margin for ordered tasks. A selected row can have a tinted background and an inverted number. Distinguish focus, selection and completion using shape or text as well as color.
+Start from an 8 px grid with 16 px between related groups and 24–32 px outer margins. Use a continuous surface and thin charcoal rules. Let typography organize the page. Avoid nested cards, glowing edges, pills and decorative gradients.
+
+- Give selectable rows, number stamps, tab underlines and progress tracks **0 px corner radius**. Keep buttons and fields square or use at most 2 px. Give the primary action a solid red stamp and secondary actions a quiet outline.
+- Fill the selected row from edge to edge within the list. Put spacing inside it. Use a flat tint with a straight red leading edge or an inverted number. Keep keyboard focus visible and distinguish completion and errors with a mark or text.
+- Keep the same square geometry in normal, hover, pressed, selected, focused and inactive states, including combinations. In GTK3, scope rules to the app’s list and its `list > row` nodes. Explicitly reset inherited margins, radius, borders, background images and shadows before adding selection and focus cues. In Blood UI, set `ui.Style` radius and state backgrounds explicitly and check parent clipping and corner overrides.
 
 For an overlay, reduce the brand to about 21 px, prioritize the current task and keep the next step visible. Preserve click-through, focus and hotkeys. Ellipsize low-priority metadata before instructions. Keep long content scrollable.
 
-## Motion and verification
+## Preserve desktop icons
+
+Use the product mark for its own identity. Keep third-party app icons in their original proportions and colors. Reserve a consistent logical size and load at the display scale.
+
+For launcher results, resolve the desktop entry’s `Icon` through the active icon theme or load its trusted absolute image path. Match windows to desktop entries by app ID, `StartupWMClass` or window class and instance. Avoid constructing paths from window titles or arbitrary metadata. Clear recycled images and use a recognizable fallback for the item type when lookup or decoding fails.
+
+## Motion
 
 - Retarget the underline from its current position, animate progress toward the new fraction and reveal changed content briefly. Keep labels fixed. Use 120–200 ms hover and switch transitions. Avoid repeating decorative motion.
 - With Blood’s motion package, start with SNAP for selection, REFLOW for progress and SETTLE for content. Use monotonic elapsed time, clamp overshoot to control bounds, and stop repainting when settled. Respect system reduced motion and make the settled state immediate.
-- Inspect rendered output alongside the reference. Check compact and expanded sizes, long labels, missing fonts, empty and error states, dialogs, keyboard focus, rapid reversals and reduced motion. For native applications, inspect real toolkit windows. Distinguish isolated display tests from live desktop verification.
+
+## Verify the rendered result
+
+- Compare the running interface with the reference. Check the active profile, desktop theme, icon theme and scale. If using an isolated display, reproduce those settings where possible and report which checks ran there and which ran on the live desktop.
+- Inspect all four selection corners and both edges while navigating by keyboard and pointer, including hover over selection and loss of focus. Check real themed icons, absolute paths, a missing icon and a window matched to an app. Change the query to expose stale images.
+- Exercise applicable flows at compact and expanded sizes. Check long labels and confirmations, missing fonts, non-Latin input, empty and error states, rapid reversals and reduced motion. For launchers, open, dismiss and reopen with the hotkey. Verify input focus on open and focus restoration on dismissal.
