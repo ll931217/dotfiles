@@ -1,5 +1,6 @@
 [mgr]
 prepend_keymap = [
+  { on = "<Enter>", run = "open", desc = "Extract archives or open files and directories" },
   { on = [
     "g",
     "i",

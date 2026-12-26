@@ -4,11 +4,11 @@ show_hidden = false
 linemode = "size"
 
 [opener]
-edit = [{ run = 'nvim "$@"', block = true, for = "unix" }]
+edit = [{ run = 'nvim %s', block = true, for = "unix" }]
 reveal = [
   { run = '''exiftool "$1"; echo "Press enter to exit"; read''', block = true, desc = "Show EXIF", for = "unix" },
 ]
-extract = [{ run = 'unar "$1"', desc = "Extract here", for = "unix" }]
+extract = [{ run = 'bash "$HOME/.config/yazi/extract.sh" %s', block = true, desc = "Extract into named folder", for = "unix" }]
 play = [
   { run = 'mpv "$@"', block = true, for = "unix" },
   { run = '''mediainfo "$1"; echo "Press enter to exit"; read''', block = true, desc = "Show media info", for = "unix" },
@@ -17,6 +17,13 @@ image = [
   { run = 'feh --scale-down --image-bg black "$@"', block = true, for = "unix" },
 ]
 pdf = [{ run = 'brave "$@"', block = true, for = "unix" }]
+
+[open]
+prepend_rules = [
+  { mime = "inode/directory", use = "open" },
+  { url = "*.{zip,rar,7z,tar,gz,bz2,xz,zst,lzma,lz4,lz,tgz,tbz,tbz2,txz,tzst,tlz}", use = [ "extract", "edit" ] },
+  { url = "*", use = "edit" },
+]
 
 [plugin]
 prepend_previewers = [
