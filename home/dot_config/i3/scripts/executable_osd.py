@@ -2,6 +2,7 @@
 """Handle media keys through PipeWire and the active display backlight."""
 
 import argparse
+import importlib
 import json
 import os
 import re
@@ -32,7 +33,45 @@ def audio(action: str, microphone: bool) -> tuple[int, bool]:
     return round(float(state.split()[1]) * 100), "[MUTED]" in state
 
 
-def brightness(action: str) -> int:
+def dim_output(focused: str, action: str) -> int:
+    # Scale all three existing colour ramps together, including Vein night light.
+    # A powered-down DP monitor can still have an active NVIDIA CRTC.
+    display = importlib.import_module("Xlib.display")
+    errors = importlib.import_module("Xlib.error")
+    connection = display.Display()
+    try:
+        resources = connection.screen().root.xrandr_get_screen_resources_current()
+        for output in resources.outputs:
+            info = connection.xrandr_get_output_info(output, resources.config_timestamp)
+            if info.name != focused or not info.crtc:
+                continue
+            gamma = connection.xrandr_get_crtc_gamma(info.crtc)
+            channels = gamma.red, gamma.green, gamma.blue
+            peak = max(max(channel) for channel in channels)
+            if peak == 0:
+                raise OSError("No active gamma curve")
+            current = round(peak * 100 / 65535)
+            percent = max(25, min(100, current + (5 if action == "up" else -5)))
+            gain = 65535 * percent / (100 * peak)
+            ramps = [
+                [round(sample * gain) for sample in channel] for channel in channels
+            ]
+            connection.xrandr_set_crtc_gamma(info.crtc, len(gamma.red), *ramps)
+            actual = connection.xrandr_get_crtc_gamma(info.crtc)
+            applied = max(
+                max(channel) for channel in (actual.red, actual.green, actual.blue)
+            )
+            if abs(round(applied * 100 / 65535) - percent) > 1:
+                raise OSError("Display refused software brightness")
+            return percent
+        raise OSError("No active output")
+    except (errors.XError, errors.ConnectionClosedError) as exc:
+        raise OSError("RandR unavailable") from exc
+    finally:
+        connection.close()
+
+
+def brightness(action: str) -> tuple[int, str]:
     if shutil.which("brightnessctl"):
         try:
             run(
@@ -45,17 +84,30 @@ def brightness(action: str) -> int:
             )
             current = int(run("brightnessctl", "-c", "backlight", "get"))
             maximum = int(run("brightnessctl", "-c", "backlight", "max"))
-            return round(current * 100 / maximum)
+            return round(current * 100 / maximum), "Brightness"
         except subprocess.CalledProcessError:
             pass
-    # Choose a display only when ddcutil can identify it unambiguously.
-    if not shutil.which("ddcutil"):
-        raise OSError("No backlight utility")
     focused = next(
         ws["output"]
         for ws in json.loads(run("i3-msg", "-t", "get_workspaces"))
         if ws["focused"]
     )
+    if shutil.which("ddcutil"):
+        try:
+            return ddc(focused, action), "Brightness"
+        except (
+            OSError,
+            subprocess.SubprocessError,
+            StopIteration,
+            ValueError,
+            IndexError,
+            ZeroDivisionError,
+        ):
+            pass
+    return dim_output(focused, action), "Software brightness"
+
+
+def ddc(focused: str, action: str) -> int:
     outputs = re.split(r"\n(?=\S)", run("xrandr", "--props"))
     section = next(
         block for block in outputs if block.startswith(focused + " connected")
@@ -65,9 +117,15 @@ def brightness(action: str) -> int:
         raise OSError("No display EDID")
     panel = "".join(edid[1].split())[:256]
     cmd = ("ddcutil", "--edid", panel)
-    run(*cmd, "setvcp", "10", "+" if action == "up" else "-", "5")
+    # Check support before writing, so a failed read cannot dim twice.
     fields = run(*cmd, "--terse", "getvcp", "10").split()
-    return round(int(fields[3]) * 100 / int(fields[4]))
+    current, maximum = int(fields[3]), int(fields[4])
+    if maximum <= 0 or not 0 <= current <= maximum:
+        raise ValueError("Invalid DDC brightness range")
+    step = max(1, round(maximum * 0.05))
+    target = max(0, min(maximum, current + (step if action == "up" else -step)))
+    run(*cmd, "setvcp", "10", str(target))
+    return round(target * 100 / maximum)
 
 
 def main() -> None:
@@ -89,12 +147,14 @@ def main() -> None:
         if args.control == "brightness":
             if args.action == "mute":
                 parser.error("brightness requires up or down")
-            percent, muted = brightness(args.action), False
+            percent, title = brightness(args.action)
+            muted = False
         else:
             percent, muted = audio(args.action, args.control == "microphone")
         label = "Muted" if muted else f"{percent}%"
         notify.extend(["-h", f"int:value:{0 if muted else min(100, percent)}"])
     except (
+        ImportError,
         OSError,
         subprocess.SubprocessError,
         ValueError,
