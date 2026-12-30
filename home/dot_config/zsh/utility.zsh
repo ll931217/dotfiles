@@ -119,7 +119,7 @@ function git-svn(){
   fi  
 }
 
-if [[ -o interactive && -x $HOME/.local/bin/desktop-shell && -r $ZDOTDIR/desktop-jobs.zsh ]]; then
+if [[ -o interactive && -x $HOME/.local/bin/atria && -r $ZDOTDIR/desktop-jobs.zsh ]]; then
   source "$ZDOTDIR/desktop-jobs.zsh"
 fi
 

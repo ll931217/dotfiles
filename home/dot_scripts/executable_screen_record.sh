@@ -13,8 +13,8 @@ recording() {
 }
 
 activity() {
-  if [[ -x "$HOME/.local/bin/desktop-shell" ]]; then
-    "$HOME/.local/bin/desktop-shell" activity recording "$1" || true
+  if [[ -x "$HOME/.local/bin/atria" ]]; then
+    "$HOME/.local/bin/atria" activity recording "$1" || true
   fi
 }
 
