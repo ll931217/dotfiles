@@ -1,81 +1,80 @@
 #!/usr/bin/env bash
+# Record the focused monitor, a selected region, or an explicit output/window.
+set -euo pipefail
+umask 077
+state="${XDG_RUNTIME_DIR:-/run/user/$UID}/desktop-recording"
+directory="$HOME/Videos/Screencasts"
 
-outputDir="$HOME/Videos/Screencasts"
+recording() {
+  [[ -r $state.pid ]] && read -r pid started < "$state.pid" &&
+    [[ $pid =~ ^[0-9]+$ && -r /proc/$pid/stat ]] &&
+    [[ $(awk '{print $22}' "/proc/$pid/stat") == "$started" ]] &&
+    [[ $(<"/proc/$pid/comm") == ffmpeg ]]
+}
 
-checkRecording() {
-  if pgrep -f "gpu-screen-recorder" >/dev/null; then
-    return 0
-  else
-    return 1
+activity() {
+  if [[ -x "$HOME/.local/bin/desktop-shell" ]]; then
+    "$HOME/.local/bin/desktop-shell" activity recording "$1" || true
   fi
 }
 
-startRecording() {
-  if checkRecording; then
-    echo "A recording is already in progress."
-    exit 1
-  fi
-
-  target="$2"
-
-  outputFile="recording_$(date +%Y-%m-%d_%H-%M-%S).mp4"
-  outputPath="$outputDir/$outputFile"
-  mkdir -p "$outputDir"
-
-  if [ -z "$target" ]; then
-    echo "Usage: $0 start screen [screen_name]"
-    exit 1
-  fi
-
-  gpu-screen-recorder \
-    -w "$target" \
-    -f 60 \
-    -k h264 \
-    -a "$(pactl get-default-sink).monitor" \
-    -o "$outputPath" &
-
-  notify-send "Recording started" "Output will be saved to $outputPath" \
-    -i video-x-generic \
-    -a "Screen Recorder" \
-    -t 3000 \
-    -u normal
+notify() {
+  notify-send -a "Screen Recorder" -i video-x-generic -t 3000 "$@" || true
 }
 
-stopRecording() {
-  if ! checkRecording; then
-    echo "No recording is in progress."
-    exit 1
-  fi
-
-  pkill -SIGINT -f gpu-screen-recorder
-
-  recentFile=$(ls -t "$outputDir"/recording_*.mp4 | head -n 1)
-
-  notify-send "Recording stopped" "Your recording has been saved." \
-    -i video-x-generic \
-    -a "Screen Recorder" \
-    -t 3000 \
-    -u normal \
-    --action="scriptAction:-xdg-open $outputDir=Directory" \
-    --action="scriptAction:-xdg-open $recentFile=Play"
-}
-
-case "$1" in
-start)
-  startRecording "$@"
-  ;;
-stop)
-  stopRecording
-  ;;
-status)
-  if checkRecording; then
-    echo "recording"
-  else
-    echo "not recording"
-  fi
-  ;;
-*)
-  echo "Usage: $0 {start [screen_name|window_id]|stop|status}"
-  exit 1
-  ;;
+case ${1:-} in
+  status)
+    if recording; then echo recording; else echo "not recording"; fi
+    exit 0 ;;
+  stop)
+    if recording; then kill -TERM "$pid"; else echo "No recording in progress" >&2; exit 1; fi
+    exit 0 ;;
+  start) ;;
+  *) echo "Usage: $0 start [region|output|window_id] | stop | status" >&2; exit 2 ;;
 esac
+
+exec 9>"$state.lock"
+flock -n 9 || { notify "Already recording"; exit 1; }
+mkdir -p "$directory"
+target=${2:-}
+if [[ -z $target ]]; then
+  target=$(i3-msg -t get_workspaces | jq -er '.[] | select(.focused) | .output')
+fi
+
+if [[ $target == region ]]; then
+  grab=(-select_region 1)
+elif [[ $target =~ ^(0x[0-9a-fA-F]+|[0-9]+)$ ]]; then
+  grab=(-window_id "$target")
+else
+  read -r w h x y < <(i3-msg -t get_outputs | jq -r --arg name "$target" '
+    .[] | select(.active and .name == $name) | .rect | [.width,.height,.x,.y] | @tsv') ||
+    { notify "Display unavailable" "$target"; exit 1; }
+  grab=(-video_size "${w}x${h}" -grab_x "$x" -grab_y "$y")
+fi
+audio=()
+if sink=$(pactl get-default-sink 2>/dev/null) && [[ -n $sink ]]; then
+  audio=(-thread_queue_size 512 -f pulse -i "$sink.monitor" -c:a aac)
+fi
+
+output="$directory/recording_$(date +%Y-%m-%d_%H-%M-%S_%N).mp4"
+ffmpeg -nostdin -n -loglevel error -f x11grab -framerate 60 "${grab[@]}" -i "$DISPLAY" \
+  "${audio[@]}" -vf 'pad=ceil(iw/2)*2:ceil(ih/2)*2' -c:v libx264 -preset ultrafast \
+  -pix_fmt yuv420p "$output" 2>"$state.log" &
+pid=$!
+trap 'rm -f "$state.pid"; activity stop' EXIT
+trap 'kill -TERM "$pid" 2>/dev/null || true' HUP INT TERM
+printf '%s %s\n' "$pid" "$(awk '{print $22}' "/proc/$pid/stat")" > "$state.pid"
+# FFmpeg creates the file only after region selection and input setup.
+while kill -0 "$pid" 2>/dev/null && [[ ! -e $output ]]; do sleep 0.15; done
+if [[ -e $output ]]; then
+  activity start
+  notify "Recording started" "$output"
+fi
+wait "$pid" || result=$?
+if [[ ${result:-0} =~ ^(0|255)$ ]] && [[ -s $output ]] &&
+    ffprobe -v error -select_streams v:0 -show_entries stream=codec_name -of csv=p=0 "$output" | grep -q .; then
+  notify "Recording saved" "$output"
+else
+  notify "Recording failed or cancelled" "See $state.log"
+  exit 1
+fi
