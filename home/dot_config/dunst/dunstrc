@@ -4,13 +4,13 @@
 [global]
     ### Display ###
     monitor = 0
-    follow = mouse
+    follow = keyboard
 
     ### Geometry ###
     width = 360
-    height = 150
+    height = (0, 150)
     origin = top-right
-    offset = 16x16
+    offset = (16, 16)
 
     # Notification spacing
     gap_size = 8
@@ -25,7 +25,7 @@
     ### Borders & Corners ###
     frame_width = 2
     frame_color = "#E7894C"
-    corner_radius = 0
+    corner_radius = 6
 
     # Separator between notifications
     separator_height = 2
@@ -80,7 +80,7 @@
     progress_bar_frame_width = 0
     progress_bar_min_width = 150
     progress_bar_max_width = 300
-    progress_bar_corner_radius = 0
+    progress_bar_corner_radius = 3
 
     ### History ###
     sticky_history = yes
@@ -163,6 +163,14 @@
     fullscreen = show
     format = "<b>%s</b>  %b"
 
+[desktop_osd]
+    appname = "desktop-osd"
+    history_ignore = yes
+    timeout = 2
+    fullscreen = show
+    format = "<b>%s</b>  %b"
+
 [fullscreen_critical]
+    override_pause_level = 80
     msg_urgency = critical
     fullscreen = show
