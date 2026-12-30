@@ -53,7 +53,7 @@ else
 fi
 audio=()
 if sink=$(pactl get-default-sink 2>/dev/null) && [[ -n $sink ]]; then
-  audio=(-thread_queue_size 512 -f pulse -i "$sink.monitor" -c:a aac)
+  audio=(-f pulse -i "$sink.monitor" -c:a aac)
 fi
 
 output="$directory/recording_$(date +%Y-%m-%d_%H-%M-%S_%N).mp4"
@@ -72,7 +72,9 @@ if [[ -e $output ]]; then
 fi
 wait "$pid" || result=$?
 if [[ ${result:-0} =~ ^(0|255)$ ]] && [[ -s $output ]] &&
-    ffprobe -v error -select_streams v:0 -show_entries stream=codec_name -of csv=p=0 "$output" | grep -q .; then
+    codecs=$(ffprobe -v error -show_entries stream=codec_name -of csv=p=0 "$output") &&
+    grep -qx h264 <<< "$codecs" &&
+    { (( ${#audio[@]} == 0 )) || grep -qx aac <<< "$codecs"; }; then
   notify "Recording saved" "$output"
 else
   notify "Recording failed or cancelled" "See $state.log"
