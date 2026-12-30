@@ -92,9 +92,12 @@ def brightness(action: str) -> tuple[int, str]:
         for ws in json.loads(run("i3-msg", "-t", "get_workspaces"))
         if ws["focused"]
     )
-    if shutil.which("ddcutil"):
+    # i3 starts before the interactive shell adds user binaries to PATH.
+    local = os.path.expanduser("~/.local/bin/ddcutil")
+    utility = shutil.which("ddcutil") or shutil.which(local)
+    if utility and any(name.startswith("i2c-") for name in os.listdir("/dev")):
         try:
-            return ddc(focused, action), "Brightness"
+            return ddc(focused, action, utility), "Brightness"
         except (
             OSError,
             subprocess.SubprocessError,
@@ -107,7 +110,7 @@ def brightness(action: str) -> tuple[int, str]:
     return dim_output(focused, action), "Software brightness"
 
 
-def ddc(focused: str, action: str) -> int:
+def ddc(focused: str, action: str, utility: str = "ddcutil") -> int:
     outputs = re.split(r"\n(?=\S)", run("xrandr", "--props"))
     section = next(
         block for block in outputs if block.startswith(focused + " connected")
@@ -116,7 +119,7 @@ def ddc(focused: str, action: str) -> int:
     if not edid:
         raise OSError("No display EDID")
     panel = "".join(edid[1].split())[:256]
-    cmd = ("ddcutil", "--edid", panel)
+    cmd = (utility, "--edid", panel)
     # Check support before writing, so a failed read cannot dim twice.
     fields = run(*cmd, "--terse", "getvcp", "10").split()
     current, maximum = int(fields[3]), int(fields[4])
