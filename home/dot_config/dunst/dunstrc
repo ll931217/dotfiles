@@ -174,3 +174,6 @@
     override_pause_level = 80
     msg_urgency = critical
     fullscreen = show
+
+[desktop_archive]
+    script = /home/ll931217/.local/bin/desktop-capture
