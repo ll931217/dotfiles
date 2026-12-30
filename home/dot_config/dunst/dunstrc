@@ -170,6 +170,10 @@
     fullscreen = show
     format = "<b>%s</b>  %b"
 
+[desktop_important]
+    msg_urgency = normal
+    override_pause_level = 40
+
 [fullscreen_critical]
     override_pause_level = 80
     msg_urgency = critical
